@@ -958,7 +958,7 @@ button:disabled {
 
       <br><br>
 
-      ② Press DROP to lower the claw.
+      ② Press SPACE to lower the claw.
 
       <br><br>
 
@@ -998,11 +998,13 @@ button:disabled {
 
     <div class="video-wrap" id="videoWrap"></div>
 
-    <button class="claim-btn" id="claimBtn">
+   <button class="claim-btn" id="skipBtn" style="display: none;">
+  SKIP
+</button>
 
-      CLAIM
-
-    </button>
+<button class="claim-btn" id="claimBtn">
+  CLAIM
+</button>
 
   </div>
 
@@ -1534,6 +1536,7 @@ async function dropClaw() {
 ================================== */
 
 
+
 function showReveal(ball) {
   const character = ball.character;
 
@@ -1548,13 +1551,31 @@ function showReveal(ball) {
 
   const videoWrap = document.getElementById("videoWrap");
   const claimBtn = document.getElementById("claimBtn");
+  const skipBtn = document.getElementById("skipBtn");
+
+  // Check whether the character is already owned.
+  const alreadyOwned = collection.some(
+    item => item.id === character.id
+  );
 
   videoWrap.innerHTML = "";
 
   claimBtn.disabled = true;
   claimBtn.textContent = "PLEASE WAIT...";
 
+  // SKIP is ONLY available for previously claimed characters.
+  skipBtn.style.display = alreadyOwned ? "inline-block" : "none";
+
+  let currentVideo = null;
+
   function displayCharacterPicture() {
+    // Stop the video if it is still playing.
+    if (currentVideo) {
+      currentVideo.pause();
+      currentVideo.currentTime = 0;
+      currentVideo = null;
+    }
+
     videoWrap.innerHTML = "";
 
     const picture = document.createElement("img");
@@ -1573,11 +1594,23 @@ function showReveal(ball) {
 
     claimBtn.disabled = false;
     claimBtn.textContent = "CLAIM";
+
+    // Hide SKIP after it has been used.
+    skipBtn.style.display = "none";
   }
+
+  // SKIP BUTTON
+  skipBtn.onclick = () => {
+    if (!alreadyOwned) return;
+
+    displayCharacterPicture();
+  };
 
   if (character.video) {
 
     const video = document.createElement("video");
+
+    currentVideo = video;
 
     video.src = character.video;
     video.controls = false;
@@ -1609,7 +1642,7 @@ function showReveal(ball) {
 
     videoWrap.appendChild(prompt);
 
-    // The click directly starts the video.
+    // Clicking starts the animation.
     videoWrap.addEventListener("click", function startVideo() {
 
       videoWrap.removeEventListener("click", startVideo);
@@ -1631,6 +1664,7 @@ function showReveal(ball) {
   document.getElementById("revealOverlay")
     .classList.add("show");
 }
+
 /* ==================================
 
    CLAIM CHARACTER
