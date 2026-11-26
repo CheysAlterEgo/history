@@ -1537,6 +1537,7 @@ async function dropClaw() {
 
 
 
+
 function showReveal(ball) {
   const character = ball.character;
 
@@ -1553,23 +1554,24 @@ function showReveal(ball) {
   const claimBtn = document.getElementById("claimBtn");
   const skipBtn = document.getElementById("skipBtn");
 
-  // Check whether the character is already owned.
   const alreadyOwned = collection.some(
     item => item.id === character.id
   );
 
   videoWrap.innerHTML = "";
 
+  // Initially hide CLAIM.
   claimBtn.disabled = true;
   claimBtn.textContent = "PLEASE WAIT...";
+  claimBtn.style.display = "none";
 
-  // SKIP is ONLY available for previously claimed characters.
+  // Only previously claimed characters get SKIP.
   skipBtn.style.display = alreadyOwned ? "inline-block" : "none";
 
   let currentVideo = null;
+  let revealStarted = false;
 
   function displayCharacterPicture() {
-    // Stop the video if it is still playing.
     if (currentVideo) {
       currentVideo.pause();
       currentVideo.currentTime = 0;
@@ -1594,15 +1596,16 @@ function showReveal(ball) {
 
     claimBtn.disabled = false;
     claimBtn.textContent = "CLAIM";
+    claimBtn.style.display = "inline-block";
 
-    // Hide SKIP after it has been used.
     skipBtn.style.display = "none";
   }
 
-  // SKIP BUTTON
+  // SKIP: Only works if the character is already owned.
   skipBtn.onclick = () => {
-    if (!alreadyOwned) return;
+    if (!alreadyOwned || revealStarted) return;
 
+    revealStarted = true;
     displayCharacterPicture();
   };
 
@@ -1631,7 +1634,7 @@ function showReveal(ball) {
       displayCharacterPicture();
     }, { once: true });
 
-    // Show a prompt instead of starting the video immediately.
+    // CLICK TO REVEAL prompt.
     const prompt = document.createElement("div");
 
     prompt.textContent = "✧ CLICK TO REVEAL ✧";
@@ -1642,10 +1645,19 @@ function showReveal(ball) {
 
     videoWrap.appendChild(prompt);
 
-    // Clicking starts the animation.
     videoWrap.addEventListener("click", function startVideo() {
 
+      if (revealStarted) return;
+
+      revealStarted = true;
+
       videoWrap.removeEventListener("click", startVideo);
+
+      // Replace SKIP with PLEASE WAIT.
+      skipBtn.style.display = "none";
+      claimBtn.style.display = "inline-block";
+      claimBtn.disabled = true;
+      claimBtn.textContent = "PLEASE WAIT...";
 
       videoWrap.innerHTML = "";
       videoWrap.appendChild(video);
@@ -1664,6 +1676,7 @@ function showReveal(ball) {
   document.getElementById("revealOverlay")
     .classList.add("show");
 }
+
 
 /* ==================================
 
